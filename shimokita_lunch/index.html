@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>シモキタ ランチ占い</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=Noto+Serif+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0e0c;
+    --surface: #1a1815;
+    --card: #211f1b;
+    --accent: #e8a020;
+    --accent2: #c45c1a;
+    --text: #f0ead8;
+    --muted: #8a8070;
+    --border: #2e2b24;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px;
+    overflow-x: hidden;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.05'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 999;
+    opacity: 0.4;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 40px;
+    position: relative;
+  }
+
+  .logo-tag {
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  h1 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: clamp(28px, 6vw, 48px);
+    font-weight: 700;
+    line-height: 1.2;
+    background: linear-gradient(135deg, var(--text) 0%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 14px;
+    margin-top: 8px;
+  }
+
+  /* Main container */
+  .app {
+    width: 100%;
+    max-width: 640px;
+    position: relative;
+  }
+
+  /* Progress bar */
+  .progress-wrap {
+    margin-bottom: 32px;
+    display: none;
+  }
+  .progress-wrap.visible { display: block; }
+
+  .progress-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    letter-spacing: 0.1em;
+  }
+
+  .progress-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    border-radius: 2px;
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Question card */
+  .question-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 36px 32px;
+    position: relative;
+    overflow: hidden;
+    animation: cardIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .question-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+  }
+
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .q-number {
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  .q-text {
+    font-family: 'Noto Serif JP', serif;
+    font-size: clamp(18px, 4vw, 24px);
+    font-weight: 700;
+    line-height: 1.5;
+    margin-bottom: 28px;
+  }
+
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .choice-btn {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    color: var(--text);
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    font-size: 15px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .choice-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--accent2)15, var(--accent)15);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .choice-btn:hover {
+    border-color: var(--accent);
+    transform: translateX(4px);
+    background: var(--card);
+  }
+
+  .choice-btn:hover::after { opacity: 1; }
+
+  .choice-icon {
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  /* Back button */
+  .back-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    margin-top: 20px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: color 0.2s;
+    padding: 0;
+  }
+  .back-btn:hover { color: var(--text); }
+  .back-btn.hidden { visibility: hidden; }
+
+  /* Result */
+  .results {
+    animation: cardIn 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .results-header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  .results-tag {
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+
+  .results-title {
+    font-family: 'Noto Serif JP', serif;
+    font-size: clamp(20px, 5vw, 30px);
+    font-weight: 700;
+  }
+
+  .results-sub {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 6px;
+  }
+
+  .restaurant-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  .restaurant-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px 24px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+    cursor: default;
+  }
+
+  .restaurant-card:first-child {
+    border-color: var(--accent);
+    background: linear-gradient(135deg, #211f1b 0%, #2a2116 100%);
+  }
+
+  .restaurant-card:first-child::before {
+    content: '🏆 イチオシ';
+    position: absolute;
+    top: 12px; right: 14px;
+    font-size: 11px;
+    background: var(--accent);
+    color: #000;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+
+  .restaurant-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--muted);
+  }
+  .restaurant-card:first-child:hover { border-color: var(--accent); }
+
+  .r-genre {
+    font-size: 11px;
+    color: var(--accent2);
+    letter-spacing: 0.15em;
+    margin-bottom: 4px;
+  }
+
+  .r-name {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .r-desc {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.7;
+    margin-bottom: 12px;
+  }
+
+  .r-meta {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .r-tag {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  /* Restaurant image */
+  .r-image-wrap {
+    width: 100%;
+    height: 160px;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 14px;
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .r-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .r-image-placeholder {
+    font-size: 52px;
+    opacity: 0.5;
+  }
+
+  .r-map-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--accent);
+    font-size: 13px;
+    text-decoration: none;
+    margin-top: 12px;
+    transition: color 0.2s;
+    letter-spacing: 0.03em;
+  }
+  .r-map-link:hover { color: var(--text); }
+
+  /* Retry */
+  .retry-btn {
+    width: 100%;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    color: var(--text);
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.05em;
+  }
+  .retry-btn:hover {
+    border-color: var(--accent);
+    background: var(--card);
+    transform: translateY(-2px);
+  }
+
+  /* Start screen */
+  .start-screen {
+    text-align: center;
+    animation: cardIn 0.4s ease;
+  }
+
+  .start-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 48px 32px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .start-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+  }
+
+  .start-emoji {
+    font-size: 56px;
+    margin-bottom: 20px;
+    display: block;
+    animation: float 3s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  .start-desc {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.8;
+    margin-bottom: 32px;
+  }
+
+  .start-btn {
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border: none;
+    border-radius: 12px;
+    padding: 16px 48px;
+    color: #000;
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    font-size: 16px;
+    font-weight: 900;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.1em;
+  }
+
+  .start-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 32px rgba(232, 160, 32, 0.3);
+  }
+
+  .store-count {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 16px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-tag">🗺 SHIMOKITAZAWA</div>
+  <h1>シモキタ ランチ占い</h1>
+  <p class="subtitle">今日のランチ、ここにしよう。</p>
+</header>
+
+<div class="app">
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-label" id="progressLabel">STEP 1 / 5</div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  </div>
+  <div id="screen"></div>
+</div>
+
+<script>
+const RESTAURANTS = [
+  {
+    name: "こけら",
+    genre: "居酒屋",
+    genreTag: "🍶 居酒屋",
+    walk: 10,
+    scene: ["dinner", "party"],
+    size: ["large"],
+    mood: ["healthy", "japanese"],
+    budget: ["mid"],
+    desc: "もはやベイジの社食。海鮮と野菜が美味しく、プロジェクトお疲れ様会や歓迎会の定番。アニメ「ぼっち・ざ・ろっく！」の聖地でもある。",
+    address: "世田谷区北沢2丁目3-12",
+    image: ""
+  },
+  {
+    name: "般゜若 PANNYA CAFE CURRY",
+    genre: "カレー",
+    genreTag: "🍛 カレー",
+    walk: 5,
+    scene: ["lunch", "solo"],
+    size: ["solo", "small"],
+    mood: ["spicy", "unique"],
+    budget: ["low"],
+    desc: "松尾貴史さんオーナーのカレー屋。スープカレーのような独特のカレーで、2週間行かないと禁断症状が出るほどの中毒性。チキンとキーマのハーフ＆ハーフがおすすめ。",
+    address: "世田谷区北沢2-33-6",
+    image: ""
+  },
+  {
+    name: "旧ヤム邸 シモキタ荘",
+    genre: "スパイスカレー",
+    genreTag: "🌶 スパイスカレー",
+    walk: 11,
+    scene: ["lunch"],
+    size: ["solo", "small"],
+    mood: ["spicy", "unique"],
+    budget: ["mid"],
+    desc: "2017年オープンで今や下北沢トップ争いのスパイスカレー店。元々関西のお店で勝手に親近感。",
+    address: "世田谷区代沢5丁目29-9",
+    image: ""
+  },
+  {
+    name: "Rojiura Curry SAMURAI.",
+    genre: "スープカレー",
+    genreTag: "🍲 スープカレー",
+    walk: 5,
+    scene: ["lunch"],
+    size: ["solo", "small", "medium"],
+    mood: ["spicy", "healthy"],
+    budget: ["mid"],
+    desc: "北海道から進出した大人気スープカレー店。いつも行列。野菜たっぷりで甘みのあるスープが絶品。",
+    address: "世田谷区北沢3-31-14",
+    image: ""
+  },
+  {
+    name: "ムーナ",
+    genre: "南インドカレー",
+    genreTag: "🇮🇳 南インドカレー",
+    walk: 7,
+    scene: ["lunch"],
+    size: ["solo", "small"],
+    mood: ["spicy", "unique"],
+    budget: ["low"],
+    desc: "南インド系のカレーで下北沢では少数派。日替わり魚カレーが本格的。量は少なめだが丁寧な味わい。",
+    address: "世田谷区北沢2-12-13 細沢ビル5F",
+    image: ""
+  },
+  {
+    name: "茄子おやじ",
+    genre: "カレー",
+    genreTag: "🍛 カレー",
+    walk: 10,
+    scene: ["lunch"],
+    size: ["solo", "small"],
+    mood: ["spicy", "cozy"],
+    budget: ["mid"],
+    desc: "1990年創業の老舗カレー屋。スパイシーな中に甘みがある2代目の味。ターンテーブルとJBLのスピーカーでレコードを聴きながらまったり過ごせる。",
+    address: "世田谷区代沢5-36-8",
+    image: ""
+  },
+  {
+    name: "楽味",
+    genre: "和食居酒屋",
+    genreTag: "🍱 和食居酒屋",
+    walk: 7,
+    scene: ["dinner", "party"],
+    size: ["small", "medium", "large"],
+    mood: ["japanese", "healthy"],
+    budget: ["mid"],
+    desc: "下北沢で和食といえばここ。野菜と魚が美味しく、膨大なメニューはどれも外れなし。劇団の方や有名俳優が来店することも。",
+    address: "世田谷区北沢2-12-11 島田ビルB1F",
+    image: ""
+  },
+  {
+    name: "にしんば",
+    genre: "居酒屋",
+    genreTag: "🍶 居酒屋",
+    walk: 6,
+    scene: ["dinner", "party"],
+    size: ["small", "medium"],
+    mood: ["japanese", "alcohol"],
+    budget: ["high"],
+    desc: "お魚が美味しい予約必須の老舗居酒屋。日本酒の種類に圧倒される。季節の食材を使った料理が黒板に並ぶ。",
+    address: "世田谷区北沢2-9-20",
+    image: ""
+  },
+  {
+    name: "魚真 下北沢店 別館",
+    genre: "和食",
+    genreTag: "🐟 和食",
+    walk: 10,
+    scene: ["dinner"],
+    size: ["small", "medium"],
+    mood: ["japanese", "healthy"],
+    budget: ["high"],
+    desc: "下北沢で人気の魚料理屋の新別館。広々として居心地よし。のどぐろの塩焼きが絶品。夜のみ営業。",
+    address: "世田谷区北沢2-1-1 つばさマンション1F",
+    image: ""
+  },
+  {
+    name: "一龍",
+    genre: "ラーメン",
+    genreTag: "🍜 ラーメン",
+    walk: 3,
+    scene: ["lunch", "solo"],
+    size: ["solo"],
+    mood: ["quick", "japanese"],
+    budget: ["low"],
+    desc: "1人で入りやすいカウンター店。メンマそばはメンマ好きにはたまらない逸品。夏の冷やし中華つけ麺も絶品。",
+    address: "世田谷区北沢2丁目30-11",
+    image: ""
+  },
+  {
+    name: "純手打ち 麺と未来",
+    genre: "ラーメン",
+    genreTag: "🍜 ラーメン",
+    walk: 7,
+    scene: ["lunch"],
+    size: ["solo", "small"],
+    mood: ["unique", "japanese"],
+    budget: ["low"],
+    desc: "和だしのスッキリしたスープに超極太麺が絡む行列必至の人気店。海老ワンタンと〆のお茶漬けも美味。",
+    address: "世田谷区北沢3-25-1",
+    image: ""
+  },
+  {
+    name: "みん亭",
+    genre: "ラーメン・中華",
+    genreTag: "🍜 ラーメン・中華",
+    walk: 5,
+    scene: ["lunch"],
+    size: ["solo", "small"],
+    mood: ["quick", "unique"],
+    budget: ["low"],
+    desc: "芸能人にも愛される下北沢の老舗。昭和の醤油ラーメンが時々無性に食べたくなる味。赤いチャーハンも名物。らーちゃんセットが鉄板。",
+    address: "世田谷区北沢2-8-8",
+    image: ""
+  },
+  {
+    name: "下北グレイヴィ餃子",
+    genre: "餃子・中華",
+    genreTag: "🥟 餃子・中華",
+    walk: 5,
+    scene: ["dinner", "lunch"],
+    size: ["small", "medium"],
+    mood: ["quick", "alcohol"],
+    budget: ["low"],
+    desc: "仕事終わりに同僚と行きたい定番。何頼んでもはずれなし。2500円で満足できるコスパの良さ。麻辣タレ餃子と紅麻辣麺がおすすめ。",
+    address: "世田谷区北沢3丁目30-2",
+    image: ""
+  },
+  {
+    name: "KITADE TACOS",
+    genre: "メキシコ料理",
+    genreTag: "🌮 メキシコ料理",
+    walk: 8,
+    scene: ["lunch", "dinner"],
+    size: ["solo", "small", "medium"],
+    mood: ["unique", "alcohol"],
+    budget: ["mid"],
+    desc: "美味しいタコスといえばここ。自家製トルティーヤに味濃く調理された肉。ランチでもしっぽり飲みながらでも。キャッシュレスのみ注意。",
+    address: "世田谷区北沢２丁目２１−２２",
+    image: ""
+  },
+  {
+    name: "クスクス ルージール",
+    genre: "ビストロ",
+    genreTag: "🥗 ビストロ",
+    walk: 8,
+    scene: ["lunch", "dinner"],
+    size: ["small", "medium"],
+    mood: ["unique", "special"],
+    budget: ["high"],
+    desc: "日本でも珍しいクスクス専門店。フレンチベースで海老パンとローストビーフが絶品。クスクスの概念が変わる体験。",
+    address: "世田谷区北沢3-21-5",
+    image: ""
+  },
+  {
+    name: "肉ナリ焼クナリ",
+    genre: "ビストロ",
+    genreTag: "🥩 ビストロ",
+    walk: 5,
+    scene: ["dinner"],
+    size: ["small", "medium"],
+    mood: ["special", "alcohol"],
+    budget: ["high"],
+    desc: "下北沢ビストロの代表格。熟成肉とワインが楽しめる。土日限定の野菜たっぷりランチも評判。",
+    address: "世田谷区北沢2-33-6 飯島ビル2F",
+    image: ""
+  },
+  {
+    name: "ユリイカ",
+    genre: "ビストロ",
+    genreTag: "🍽 ビストロ",
+    walk: 1,
+    scene: ["lunch"],
+    size: ["solo", "small", "medium"],
+    mood: ["special", "quick"],
+    budget: ["mid"],
+    desc: "オフィスのすぐ目の前。美味しい洋食ランチが食べられる。意外とライスが美味しい。",
+    address: "世田谷区北沢2-28-7",
+    image: ""
+  },
+  {
+    name: "バールアリメンターリ ダニエラ",
+    genre: "イタリアン",
+    genreTag: "🍝 イタリアン",
+    walk: 12,
+    scene: ["lunch", "dinner"],
+    size: ["small", "medium"],
+    mood: ["special", "unique"],
+    budget: ["mid"],
+    desc: "生パスタが特徴のイタリアン。独特の風味と食感が美味しい。トリュフとチーズの生パスタが最高。",
+    address: "世田谷区代沢5-16-23",
+    image: ""
+  },
+  {
+    name: "ラ・ベファーナ下北沢",
+    genre: "イタリアン",
+    genreTag: "🍝 イタリアン",
+    walk: 5,
+    scene: ["lunch", "dinner"],
+    size: ["small", "medium"],
+    mood: ["special"],
+    budget: ["mid"],
+    desc: "接客が素晴らしく料理も美味しいイタリアン。セットメニューのコスパも良く、知人や他社の方とのランチにも最適。",
+    address: "世田谷区代田5-31-3",
+    image: ""
+  },
+  {
+    name: "アス 下北沢店",
+    genre: "韓国料理",
+    genreTag: "🇰🇷 韓国料理",
+    walk: 5,
+    scene: ["lunch"],
+    size: ["solo", "small", "medium"],
+    mood: ["spicy", "unique"],
+    budget: ["mid"],
+    desc: "下北沢では珍しい韓国料理店。K-POPが流れるおしゃれな店内。辛いもの好き・韓国好きにはおすすめ。",
+    address: "世田谷区北沢2-23-12",
+    image: ""
+  },
+  {
+    name: "kebab Chef",
+    genre: "トルコ料理",
+    genreTag: "🌯 トルコ料理",
+    walk: 10,
+    scene: ["lunch"],
+    size: ["solo", "small"],
+    mood: ["unique", "healthy"],
+    budget: ["low"],
+    desc: "屋台系とは違う本格トルコ料理。アダナケバブセットが1000円台でコスパ抜群。野菜料理も侮れない。",
+    address: "世田谷区北沢2-14-14 ハニー下北沢ビル2F",
+    image: ""
+  },
+  {
+    name: "黒川食堂",
+    genre: "定食",
+    genreTag: "🥬 定食",
+    walk: 10,
+    scene: ["lunch"],
+    size: ["solo", "small"],
+    mood: ["healthy", "quick"],
+    budget: ["low"],
+    desc: "直営農家から仕入れた食べ放題サラダ＆フルーツバーが絶品。定食メニューが豊富で何度通っても飽きない。コスパ良好。",
+    address: "世田谷区北沢2-14-6 イエローボックス2F",
+    image: ""
+  },
+  {
+    name: "とんかつ とん水",
+    genre: "定食",
+    genreTag: "🍱 定食",
+    walk: 3,
+    scene: ["lunch"],
+    size: ["solo", "small"],
+    mood: ["quick", "japanese"],
+    budget: ["low"],
+    desc: "直球の定食が食べられる半地下の老舗。老夫婦が営む。1,000円以内で選べる下北沢では珍しいリーズナブルさ。ロースカツが鉄板。",
+    address: "世田谷区北沢２丁目４０−１５ 芦田ビル1F",
+    image: ""
+  },
+  {
+    name: "蕎麦と鶏 はんさむ",
+    genre: "蕎麦",
+    genreTag: "🍜 蕎麦",
+    walk: 6,
+    scene: ["lunch"],
+    size: ["solo", "small"],
+    mood: ["japanese", "healthy"],
+    budget: ["low"],
+    desc: "手打ち感のある二八蕎麦に天丼or親子丼のセットが1000円。食後はすぐ近くのこはぜ珈琲へどうぞ。",
+    address: "世田谷区北沢3丁目25-1 MTビル102",
+    image: ""
+  },
+  {
+    name: "広栄屋",
+    genre: "蕎麦",
+    genreTag: "🍜 蕎麦",
+    walk: 7,
+    scene: ["lunch"],
+    size: ["solo", "small"],
+    mood: ["japanese", "cozy"],
+    budget: ["low"],
+    desc: "一番街の老舗お蕎麦屋。中華そば540円という良心的価格。おばさんの気さくな接客が嬉しい。Ojiyaカレーうどんが炭水化物好きにはたまらない。",
+    address: "世田谷区北沢3-21-1",
+    image: ""
+  },
+  {
+    name: "BAGEL CAFE 88",
+    genre: "ベーグル",
+    genreTag: "🥯 ベーグル",
+    walk: 2,
+    scene: ["lunch", "solo"],
+    size: ["solo"],
+    mood: ["quick", "healthy"],
+    budget: ["low"],
+    desc: "東京一と言われるむっちりどっしり系ベーグル。「海苔」や「紅茶林檎」などユニークな種類が豊富。1個300円〜。出社するたびに吸い込まれる。",
+    address: "世田谷区北沢2-27-12 林ビル1F",
+    image: ""
+  },
+  {
+    name: "カフェ ヴィエット アルコ",
+    genre: "カフェ",
+    genreTag: "☕ カフェ",
+    walk: 5,
+    scene: ["cafe", "solo"],
+    size: ["solo", "small"],
+    mood: ["cozy", "quick"],
+    budget: ["low"],
+    desc: "セブンイレブンの上にひっそり佇むベトナム風カフェ。いつ行っても空いていて1on1にも最適。ランチ利用にも。",
+    address: "世田谷区北沢2-26-6 モンブランビル2階",
+    image: ""
+  },
+  {
+    name: "こはぜ珈琲",
+    genre: "カフェ",
+    genreTag: "☕ カフェ",
+    walk: 5,
+    scene: ["cafe", "solo"],
+    size: ["solo", "small"],
+    mood: ["cozy"],
+    budget: ["low"],
+    desc: "豆から買えるコーヒー専門店。ホッコリと落ち着ける雰囲気で、ランチ後についつい立ち寄りたくなる店。",
+    address: "世田谷区北沢2-33-6 グリーンテラスビル1F",
+    image: ""
+  },
+  {
+    name: "ミクスチャー",
+    genre: "パン",
+    genreTag: "🍞 パン",
+    walk: 5,
+    scene: ["lunch", "solo"],
+    size: ["solo"],
+    mood: ["quick", "healthy"],
+    budget: ["low"],
+    desc: "一番街にある素朴なパン屋。塩味の効いたプレッツェルベーグルがおすすめ。実はケータリングも可。",
+    address: "世田谷区北沢3-31-5",
+    image: ""
+  },
+];
+
+// Questions flow
+const QUESTIONS = [
+  {
+    id: "scene",
+    text: "今日はどんなシチュエーション？",
+    choices: [
+      { label: "ランチ（平日のお昼）", value: "lunch", icon: "🌞" },
+      { label: "夜の飲み会・お疲れ様会", value: "dinner", icon: "🍻" },
+      { label: "カフェで一息・軽く", value: "cafe", icon: "☕" },
+    ]
+  },
+  {
+    id: "size",
+    text: "何人くらいで行く？",
+    choices: [
+      { label: "1人", value: "solo", icon: "🙋" },
+      { label: "2〜4人（小グループ）", value: "small", icon: "👥" },
+      { label: "5〜8人（チーム飯）", value: "medium", icon: "👨‍👩‍👧‍👦" },
+      { label: "9人以上（大人数）", value: "large", icon: "🏟" },
+    ]
+  },
+  {
+    id: "walk",
+    text: "どのくらい歩ける？",
+    choices: [
+      { label: "すぐ近く（5分以内）", value: 5, icon: "👟" },
+      { label: "少し歩いてもOK（10分以内）", value: 10, icon: "🚶" },
+      { label: "どこでもOK（12分以内）", value: 12, icon: "🗺" },
+    ]
+  },
+  {
+    id: "mood",
+    text: "今日の気分・こだわりは？",
+    choices: [
+      { label: "和食・健康的なもの", value: "japanese", icon: "🍱" },
+      { label: "がっつり・スパイシー", value: "spicy", icon: "🌶" },
+      { label: "サクッと手軽に", value: "quick", icon: "⚡" },
+      { label: "いつもと違うもの・珍しいもの", value: "unique", icon: "✨" },
+    ]
+  },
+  {
+    id: "budget",
+    text: "ひとりあたりの予算感は？",
+    choices: [
+      { label: "〜1,000円（コスパ重視）", value: "low", icon: "💴" },
+      { label: "1,000〜2,000円（普通）", value: "mid", icon: "💳" },
+      { label: "2,000円〜（ちょっと贅沢）", value: "high", icon: "✨" },
+    ]
+  },
+];
+
+let answers = {};
+let history = [];
+let currentQ = 0;
+
+function getScreen() { return document.getElementById('screen'); }
+
+function showStart() {
+  currentQ = 0;
+  answers = {};
+  history = [];
+  document.getElementById('progressWrap').classList.remove('visible');
+  getScreen().innerHTML = `
+    <div class="start-screen">
+      <div class="start-card">
+        <span class="start-emoji">🍽</span>
+        <p class="start-desc">
+          いくつかの質問に答えるだけで、<br>
+          シモキタのおすすめランチを提案します。<br>
+          さあ、今日はどこへ行こう？
+        </p>
+        <button class="start-btn" onclick="startQuiz()">占いスタート</button>
+      </div>
+      <p class="store-count">全 ${RESTAURANTS.length} 店舗から選びます</p>
+    </div>
+  `;
+}
+
+function startQuiz() {
+  currentQ = 0;
+  showQuestion();
+}
+
+function showQuestion() {
+  const q = QUESTIONS[currentQ];
+  const total = QUESTIONS.length;
+  const pct = Math.round((currentQ / total) * 100);
+
+  document.getElementById('progressWrap').classList.add('visible');
+  document.getElementById('progressLabel').textContent = `STEP ${currentQ + 1} / ${total}`;
+  document.getElementById('progressFill').style.width = pct + '%';
+
+  getScreen().innerHTML = `
+    <div class="question-card">
+      <div class="q-number">Q${currentQ + 1}</div>
+      <div class="q-text">${q.text}</div>
+      <div class="choices" id="choices-container">
+        ${q.choices.map((c, i) => `
+          <button class="choice-btn" data-index="${i}">
+            <span class="choice-icon">${c.icon}</span>
+            <span>${c.label}</span>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+    <button class="back-btn ${currentQ === 0 ? 'hidden' : ''}" onclick="goBack()">
+      ← もどる
+    </button>
+  `;
+
+  // Attach click handlers after rendering
+  document.querySelectorAll('#choices-container .choice-btn').forEach((btn, i) => {
+    btn.addEventListener('click', () => {
+      answer(q.id, q.choices[i].value);
+    });
+  });
+}
+
+function answer(id, value) {
+  history.push({ q: currentQ, answers: { ...answers } });
+  answers[id] = value;
+  currentQ++;
+  if (currentQ >= QUESTIONS.length) {
+    showResults();
+  } else {
+    showQuestion();
+  }
+}
+
+function goBack() {
+  if (history.length === 0) return;
+  const prev = history.pop();
+  currentQ = prev.q;
+  answers = prev.answers;
+  showQuestion();
+}
+
+function scoreRestaurant(r) {
+  let score = 0;
+  const a = answers;
+
+  // Scene match
+  if (a.scene && r.scene.includes(a.scene)) score += 30;
+
+  // Size match
+  if (a.size && r.size.includes(a.size)) score += 25;
+
+  // Walk match
+  if (a.walk && r.walk <= a.walk) {
+    score += 20;
+    // Bonus for closer
+    if (r.walk <= 3) score += 5;
+  }
+
+  // Mood match
+  if (a.mood && r.mood.includes(a.mood)) score += 20;
+
+  // Budget match
+  const budgetMap = { low: 0, mid: 1, high: 2 };
+  if (a.budget && r.budget.includes(a.budget)) score += 15;
+
+  return score;
+}
+
+function showResults() {
+  document.getElementById('progressFill').style.width = '100%';
+  document.getElementById('progressLabel').textContent = '占い完了！';
+
+  const scored = RESTAURANTS
+    .map(r => ({ ...r, score: scoreRestaurant(r) }))
+    .filter(r => r.score > 0)
+    .sort((a, b) => b.score - a.score);
+
+  const top = scored.slice(0, 3);
+
+  if (top.length === 0) {
+    getScreen().innerHTML = `
+      <div class="results">
+        <div class="results-header">
+          <div class="results-tag">RESULT</div>
+          <div class="results-title">条件に合うお店が見つかりませんでした</div>
+          <div class="results-sub">条件を変えて試してみてください</div>
+        </div>
+        <button class="retry-btn" onclick="showStart()">🔄 もう一度占う</button>
+      </div>
+    `;
+    return;
+  }
+
+  getScreen().innerHTML = `
+    <div class="results">
+      <div class="results-header">
+        <div class="results-tag">✨ RESULT</div>
+        <div class="results-title">あなたへのおすすめ</div>
+        <div class="results-sub">条件に合ったお店を${top.length}件見つけました</div>
+      </div>
+      <div class="restaurant-cards">
+        ${top.map((r, i) => `
+          <div class="restaurant-card">
+            <div class="r-image-wrap">
+              ${r.image
+                ? `<img class="r-image" src="${r.image}" alt="${r.name}" loading="lazy">`
+                : `<div class="r-image-placeholder">${r.genreTag.split(' ')[0]}</div>`
+              }
+            </div>
+            <div class="r-genre">${r.genreTag}</div>
+            <div class="r-name">${r.name}</div>
+            <div class="r-desc">${r.desc}</div>
+            <div class="r-meta">
+              <span class="r-tag">🚶 徒歩 ${r.walk} 分</span>
+              <span class="r-tag">📍 ${r.address}</span>
+            </div>
+            <a class="r-map-link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.name + ' ' + r.address)}" target="_blank" rel="noopener noreferrer">
+              🗺 Google マップで開く
+            </a>
+          </div>
+        `).join('')}
+      </div>
+      <button class="retry-btn" onclick="showStart()">🔄 もう一度占う</button>
+    </div>
+  `;
+}
+
+// Init
+showStart();
+</script>
+</body>
+</html>
